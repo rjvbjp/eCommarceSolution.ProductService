@@ -23,8 +23,16 @@ FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
 RUN dotnet publish "./ProductService.API.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
 
+# /p:UseAppHost=false tells the SDK to not create an executable file (.exe) for the target platform. This is useful when you want to run the application in a container without needing a platform-specific executable.
+
 # This stage is used in production or when running from VS in regular mode (Default when not using the Debug configuration)
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
 ENTRYPOINT ["dotnet", "ProductService.API.dll"]
+
+#USER in a Dockerfile doesn't create a Linux user by itself. It tells Docker which existing user to use for subsequent build instructions and, unless overridden, the container's runtime process.
+#
+#The base image may already contain several users, groups and permissions.
+#
+#So, even without USER $APP_UID, you can inspect the container's user and privileges. USER $APP_UID controls which user runs your application.
